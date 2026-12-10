@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>梁の計算（単純梁・片持ち梁）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 現場の監理技術者が手元で使う、落ち着いた計算書のような道具
+   IDEA: 構造計算書の1ページ。答えの数字に黄色いマーカー、横に梁の図
+   PICTURE: 梁・支点・荷重矢印と曲げモーメント図を実寸で描いたSVG
+   COLOUR and TYPE: 白地と墨色、黄色 #ffd84a は答えの帯だけ、スレート。Manrope＋ヒラギノ
+   LAYOUT: 広い画面は左に入力、右に答えと図。スマホは答え→図→入力、下に答えの帯 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#eef1f4);--sub:light-dark(#4f5b66,#a4afba);--line:light-dark(#dde2e7,#2a323b);--panel:light-dark(#f4f6f8,#171d24);--hi:#ffd84a;--hiInk:#101418;--ok:light-dark(#1d7a4a,#5fd39a);--ng:light-dark(#c0261d,#ff7a6e);--beam:light-dark(#2d3742,#c9d2db)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(26px,4.2vw,40px);line-height:1.15;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.lede{color:var(--sub);margin:0;max-width:62ch}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,3vw,40px);align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.res{order:-1}}
+fieldset{border:0;margin:0 0 18px;padding:0}
+legend,.lab{font-weight:700;font-size:14px;margin-bottom:6px;padding:0;display:block}
+.seg{display:flex;flex-wrap:wrap;background:var(--panel);border-radius:12px;padding:4px;gap:4px}
+.seg label{flex:1 1 0;min-width:7.5em;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;margin:0}
+.seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 10px;border-radius:9px;font-size:15px;cursor:pointer;line-height:1.25}
+.seg input:checked+span{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:700}
+.seg input:focus-visible+span{outline:3px solid #3b82f6;outline-offset:1px}
+select,input[type=number]{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+select:focus-visible,input:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.unit{display:flex;align-items:center;gap:8px}.unit span{color:var(--sub);white-space:nowrap;font-size:15px}
+.big-in input{font-size:24px;font-weight:700;min-height:56px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:22px;height:22px}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.hide{display:none!important}
+.res{position:relative}
+.answer{background:var(--hi);color:var(--hiInk);border-radius:16px;padding:18px 20px 16px}
+.answer .k{font-size:15px;font-weight:700;margin:0}
+.answer .v{font-size:clamp(44px,8vw,72px);line-height:1.05;font-weight:800;margin:4px 0 2px;white-space:nowrap;letter-spacing:-.01em}
+.answer .v small{font-size:.42em;font-weight:700;margin-left:6px}
+.answer .s{margin:0;font-size:15px}
+.fig{position:relative;min-height:240px;margin:14px 0 4px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.bm{fill:var(--beam)}.sp{fill:var(--panel);stroke:var(--beam);stroke-width:2}.ln{stroke:var(--beam);stroke-width:1.5}.dm{stroke:var(--sub);stroke-width:1}.bgf{fill:var(--bg)}.mo{fill:light-dark(rgba(255,216,74,.45),rgba(255,216,74,.22));stroke:#d29400;stroke-width:1.5}
+.fig text{font:600 13px Manrope,"Hiragino Sans",sans-serif;fill:var(--ink)}
+.checks{display:grid;gap:10px;margin-top:8px}
+.ck{display:grid;grid-template-columns:4.5em minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:15px}
+.ck b{font-weight:700}.ck .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{grid-column:1/-1;height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--beam);border-radius:4px}
+.ck.gov .bar i{background:#e0a800}.ck.ng .bar i{background:var(--ng)}
+.ck .d{grid-column:2/-1;font-size:13px;color:var(--sub);margin-top:-2px}
+.meta{font-size:14px;color:var(--sub);border-top:1px solid var(--line);margin-top:16px;padding-top:12px}
+.meta p{margin:0 0 4px}
+details{border-top:1px solid var(--line);padding:12px 0}
+summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details ul{margin:6px 0 0;padding-left:1.2em}details li{margin:0 0 6px}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+pre,.scroll{overflow-x:auto}a{color:inherit}
+.dock{display:none}
+@media(max-width:900px){.dock{display:flex;position:sticky;bottom:0;z-index:5;background:var(--hi);color:var(--hiInk);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));font-weight:700;font-size:16px;justify-content:space-between;gap:10px;box-shadow:0 -2px 10px rgba(0,0,0,.15)}.dock a{text-decoration:none;white-space:nowrap}}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+<h1>梁の計算　単純梁・片持ち梁</h1>
+<p class="lede">部材を選んで支間長を入れると最大許容荷重を、荷重を入れると最大の支間長を出します。曲げ・せん断・たわみのうち一番厳しい条件で決めます。</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap grid">
+<form id="f" autocomplete="off">
+ <fieldset><legend>求めるもの</legend>
+  <div class="seg"><label><input type="radio" name="mode" value="load" checked><span>支間長から<br>最大荷重</span></label><label><input type="radio" name="mode" value="span"><span>荷重から<br>最大支間長</span></label></div>
+ </fieldset>
+ <fieldset><legend>梁の形式</legend>
+  <div class="seg"><label><input type="radio" name="beam" value="simple" checked><span>単純梁</span></label><label><input type="radio" name="beam" value="cant"><span>片持ち梁</span></label></div>
+ </fieldset>
+ <fieldset><legend>荷重のかけ方</legend>
+  <div class="seg"><label><input type="radio" name="load" value="point" checked><span id="ptLab">集中荷重（中央）</span></label><label><input type="radio" name="load" value="udl"><span>等分布荷重</span></label></div>
+ </fieldset>
+ <fieldset class="big-in">
+  <div id="spanBox"><label class="lab" for="L">支間長</label><div class="unit"><input type="number" id="L" inputmode="decimal" step="0.05" min="0.05" value="1.0"><span>m</span></div></div>
+  <div id="loadBox" class="hide"><label class="lab" for="Q" id="QLab">積載荷重</label><div class="unit"><input type="number" id="Q" inputmode="decimal" step="10" min="0" value="400"><span id="QUnit">kg</span></div></div>
+ </fieldset>
+ <fieldset><legend>部材</legend>
+  <div class="row2"><div><label class="lab" for="kind">種類</label><select id="kind"><option value="pipe">単管（φ48.6）</option><option value="box">角形鋼管</option><option value="h">H形鋼</option><option value="c">溝形鋼</option><option value="custom">任意入力</option></select></div>
+  <div><label class="lab" for="mat">材質</label><select id="mat"></select></div></div>
+  <div id="sizeBox" style="margin-top:10px"><label class="lab" for="size">サイズ</label><select id="size"></select></div>
+  <div id="customBox" class="hide" style="margin-top:10px">
+   <div class="row2"><div><label class="lab" for="cZ">断面係数 Z</label><div class="unit"><input type="number" id="cZ" step="any" value="3.83"><span>cm³</span></div></div>
+   <div><label class="lab" for="cI">断面二次モーメント I</label><div class="unit"><input type="number" id="cI" step="any" value="9.32"><span>cm⁴</span></div></div>
+   <div><label class="lab" for="cW">単位重量</label><div class="unit"><input type="number" id="cW" step="any" value="2.73"><span>kg/m</span></div></div>
+   <div><label class="lab" for="cFt">長期許容曲げ応力度</label><div class="unit"><input type="number" id="cFt" step="any" value="235"><span>N/mm²</span></div></div>
+   <div><label class="lab" for="cAw">せん断に効く断面積</label><div class="unit"><input type="number" id="cAw" step="any" placeholder="空欄で省略"><span>cm²</span></div></div></div>
+   <p class="note">メーカーカタログの値を入れてください。せん断に効く断面積を空欄にすると、せん断の検討は省きます。</p>
+  </div>
+ </fieldset>
+ <fieldset><legend>許容応力度</legend>
+  <div class="seg"><label><input type="radio" name="term" value="long" checked><span>長期</span></label><label><input type="radio" name="term" value="short"><span>短期（×1.5）</span></label><label><input type="radio" name="term" value="custom"><span>直接入力</span></label></div>
+  <div id="fbBox" class="hide" style="margin-top:10px"><div class="unit"><input type="number" id="fbC" step="any" value="210" aria-label="許容曲げ応力度"><span>N/mm²</span></div><p class="note">仮設構造物工指針など別の基準の値を使うときに。横座屈の低減はかけません。</p></div>
+ </fieldset>
+ <fieldset id="ltbBox" class="hide"><legend>横座屈（圧縮フランジの拘束）</legend>
+  <select id="lbMode"><option value="span">拘束なし（支間全体で検討）</option><option value="len">拘束点の間隔を入れる</option><option value="none">全長拘束あり（横座屈を考えない）</option></select>
+  <div id="lbBox" class="hide" style="margin-top:10px"><div class="unit"><input type="number" id="lb" step="0.1" value="1.0" aria-label="拘束点の間隔"><span>m</span></div></div>
+ </fieldset>
+ <fieldset><legend>たわみの制限</legend>
+  <div class="row2"><select id="defl" aria-label="たわみの制限"><option value="none">検討しない</option><option value="200">L/200</option><option value="250">L/250</option><option value="300" selected>L/300</option><option value="400">L/400</option><option value="500">L/500</option><option value="mm">mmで指定</option></select>
+  <div id="dmmBox" class="hide unit"><input type="number" id="dmm" step="any" value="10" aria-label="たわみの上限"><span>mm</span></div></div>
+ </fieldset>
+ <label class="chk"><input type="checkbox" id="self" checked>部材の自重を含める</label>
+</form>
+
+<section class="res" aria-live="polite">
+ <div class="answer"><p class="k" id="aK"></p><p class="v" id="aV"></p><p class="s" id="aS"></p></div>
+ <div class="fig"><svg id="sv" role="img" aria-label="梁と荷重、曲げモーメント図"></svg></div>
+ <div class="checks" id="cks"></div>
+ <div class="meta" id="meta"></div>
+</section>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+<details><summary>計算の前提と注意</summary><ul>
+<li>許容応力度は鋼構造設計規準の長期（降伏点Fの1/1.5）。短期はその1.5倍。単管STK500はメーカー表示の許容応力度 235 N/mm²（2,400 kgf/cm²）を長期として使っています。</li>
+<li>H形鋼・溝形鋼は横座屈を考え、旧規準式 fb＝max｛(1−0.4(lb/i)²/(CΛ²))ft, 89,000/(lb·h/Af)｝≦ft（C＝1）で低減します。片持ち梁は張出し長さを lb とします。</li>
+<li>単管・角形鋼管は横座屈を考えません。溝形鋼は荷重がせん断中心を外れるとねじれが出るので、ウェブ面に荷重が載る使い方を前提にしています。</li>
+<li>せん断の許容応力度は fb の基準値÷√3。せん断に効く断面積は、H・溝形がウェブ（H−2t₂）t₁、角形鋼管が両側ウェブ、単管が断面積の1/2（最大せん断応力 2V/A）です。</li>
+<li>強軸まわりの曲げだけを見ています。支点の局部座屈、ウェブのクリップリング、接合部、クランプの耐力は別に確かめてください。</li>
+<li>荷重は kg を重力加速度 9.80665 で kN に換えています。衝撃や動的な荷重の割増しは入っていないので、必要なら荷重に掛けて入れてください。</li>
+<li>このページは手早い確認用です。正式な計算書は所定の基準で作成してください。</li>
+</ul></details>
+<details><summary>断面性能の出典</summary><ul>
+<li>H形鋼・溝形鋼：日鉄 建設用資材ハンドブック（2025年改訂）の断面性能表（<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-28.pdf">H形鋼</a>、<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-45.pdf">溝形鋼</a>）</li>
+<li>単管：JIS G 3444 の寸法から計算（φ48.6×2.4 は A＝3.48 cm²、I＝9.32 cm⁴、Z＝3.83 cm³、2.73 kg/m）。<a href="https://www.ipros.com/product/detail/2000532655/">大和鋼管工業の製品ページ</a>の値と一致。</li>
+<li>角形鋼管：JIS G 3466 の計算方法（外側の角の半径 2t）で計算。□-50 の各厚さは<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-65.pdf">日鉄の断面性能表</a>と一致。</li>
+<li>横座屈の式：<a href="https://www.cst.nihon-u.ac.jp/research/gakujutu/63/pdf/B-62.pdf">日本大学 学術講演会論文（旧規準式の紹介）</a>で式の形を確認。E＝205,000 N/mm²。</li>
+</ul></details>
+<details><summary>選んだ部材の断面性能</summary><div class="scroll" id="secTbl"></div></details>
+</div></div>
+<div class="dock" id="dock"><span id="dockT"></span><a href="#" id="dockA">図を見る ↑</a></div>
+<script>
+const G=9.80665,E=205000;
+const MAT={
+ SS400:{F:235,ft:156,label:'SS400'},
+ SM490:{F:325,ft:216,label:'SM490'},
+ STK400:{F:235,ft:156,label:'STK400'},
+ STK500:{F:355,ft:235,label:'STK500'},
+ STKR400:{F:235,ft:156,label:'STKR400'},
+ STKR490:{F:325,ft:216,label:'STKR490'}
+};
+function pipe(D,t){const d=D-2*t,A=Math.PI/4*(D*D-d*d),I=Math.PI/64*(D**4-d**4);return{A,I,Z:I/(D/2),w:0.02466*t*(D-t),H:D}}
+function boxSec(B,t){
+ const solid=(b,r)=>{const A=b*b-(4-Math.PI)*r*r;let I=b**4/12;const ds=b/2-r/2,Is=r**4/12+r*r*ds*ds,Aq=Math.PI*r*r/4,c=4*r/(3*Math.PI),Iq=(Math.PI/16-4/(9*Math.PI))*r**4,dq=b/2-r+c;I+=-4*Is+4*(Iq+Aq*dq*dq);return{A,I}};
+ const o=solid(B,2*t),i=solid(B-2*t,t),A=o.A-i.A,I=o.I-i.I;
+ return{A,I,Z:I/(B/2),w:A*7.85e-3,H:B};
+}
+const SECTIONS={
+ pipe:{name:'単管（φ48.6）',list:[
+  {n:'φ48.6×2.4 STK500（標準の単管）',mat:'STK500',...pipe(48.6,2.4),t:2.4},
+  {n:'φ48.6×2.4 STK400',mat:'STK400',...pipe(48.6,2.4),t:2.4},
+  {n:'φ48.6×2.3 STK400',mat:'STK400',...pipe(48.6,2.3),t:2.3}]},
+ box:{name:'角形鋼管（STKR）',list:[[50,2.3],[50,3.2],[60,2.3],[60,3.2],[75,3.2],[75,4.5],[100,3.2],[100,4.5],[100,6],[125,4.5],[125,6],[150,4.5],[150,6],[150,9],[200,6],[200,9]].map(([b,t])=>({n:`□-${b}×${b}×${t.toFixed(1)}`,mat:'STKR400',...boxSec(b,t),t}))},
+ h:{name:'H形鋼',list:[
+  // H,B,t1,t2,A(cm2),w(kg/m),Ix(cm4),Zx(cm3)  日鉄 建設用資材ハンドブック
+  [100,50,5,7,11.85,9.30,187,37.5],[125,60,6,8,16.69,13.1,409,65.5],[150,75,5,7,17.85,14.0,666,88.8],[175,90,5,8,22.90,18.0,1210,138],
+  [200,100,5.5,8,26.67,20.9,1810,181],[250,125,6,9,36.97,29.0,3960,317],[300,150,6.5,9,46.78,36.7,7210,481],[350,175,7,11,62.91,49.4,13500,771],
+  [400,200,8,13,83.37,65.4,23500,1170],[450,200,9,14,95.43,74.9,32900,1460],[500,200,10,16,112.3,88.2,46800,1870],
+  [148,100,6,9,26.35,20.7,1000,135],[194,150,6,9,38.11,29.9,2630,271],[244,175,7,11,55.49,43.6,6040,495],[294,200,8,12,71.05,55.8,11100,756],
+  [340,250,9,14,99.53,78.1,21200,1250],[390,300,10,16,133.3,105,37900,1940],
+  [100,100,6,8,21.59,16.9,378,75.6],[125,125,6.5,9,30.00,23.6,839,134],[150,150,7,10,39.65,31.1,1620,216],[175,175,7.5,11,51.43,40.4,2900,331],
+  [200,200,8,12,63.53,49.9,4720,472],[250,250,9,14,91.43,71.8,10700,860],[300,300,10,15,118.5,93.0,20200,1350]
+ ].map(([H,B,t1,t2,A,w,I,Z])=>({n:`H-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3}))},
+ c:{name:'溝形鋼',list:[
+  [75,40,5,7,8.818,6.92,75.3,20.1],[100,50,5,7.5,11.92,9.36,188,37.6],[125,65,6,8,17.11,13.4,424,67.8],[150,75,6.5,10,23.71,18.6,861,115],
+  [150,75,9,12.5,30.59,24.0,1050,140],[180,75,7,10.5,27.20,21.4,1380,153],[200,80,7.5,11,31.33,24.6,1950,195],[200,90,8,13.5,38.65,30.3,2490,249],
+  [250,90,9,13,44.07,34.6,4180,334],[250,90,11,14.5,51.17,40.2,4680,374],[300,90,9,13,48.57,38.1,6440,429],[300,90,10,15.5,55.74,43.8,7410,494],
+  [300,90,12,16,61.90,48.6,7870,525],[380,100,10.5,16,69.39,54.5,14500,763],[380,100,13,20,85.71,67.3,17600,926]
+ ].map(([H,B,t1,t2,A,w,I,Z])=>({n:`[-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3}))}
+};
+// s: section, kind: pipe/box/h/c/custom; o: options
+// returns allowable stresses (N/mm2) for span-related lb
+function allow(s,kind,o,L){
+ const m=MAT[o.mat]||{F:o.F||235,ft:o.ft||156};
+ let ft=kind==='custom'?o.ft:m.ft, F=kind==='custom'?ft*1.5:m.F, fb=ft, ltb=null;
+ if((kind==='h'||kind==='c')&&o.lbMode!=='none'){
+  const lb=o.lbMode==='span'?L:o.lb;
+  const hw=s.H/6,At=s.B*s.t2+hw*s.t1,It=s.t2*s.B**3/12+hw*s.t1**3/12,i=Math.sqrt(It/At);
+  const Lam=Math.sqrt(Math.PI**2*E/(0.6*F)),C=1;
+  const f1=(1-0.4*(lb/i)**2/(C*Lam*Lam))*ft, f2=89000/(lb*s.H/(s.B*s.t2));
+  fb=Math.min(ft,Math.max(f1,f2,0));ltb={lb,i,Lam,f1,f2};
+ }
+ let fs=ft/Math.sqrt(3);
+ const k=o.term==='short'?1.5:1;
+ if(o.term==='custom'){fb=o.fbCustom;fs=o.fbCustom/Math.sqrt(3);return{fb,fs,ft,ltb,k:1}}
+ return{fb:fb*k,fs:fs*k,ft,ltb,k};
+}
+function shearArea(s,kind){
+ if(kind==='pipe')return s.A/2;
+ if(kind==='box')return 2*s.t*(s.H-2*s.t);
+ if(kind==='h'||kind==='c')return s.t1*(s.H-2*s.t2);
+ return s.Aw||0;
+}
+// coefficients: M = a*P*L + b*w*L^2 ; V = c*P + d*w*L ; delta = e*P*L^3/EI + f*w*L^4/EI  (P: N or N/mm*L handled)
+function coef(beam,load){
+ if(beam==='simple'&&load==='point')return{mP:L=>L/4,vP:()=>0.5,dP:L=>L**3/48,mw:1/8,vw:1/2,dw:5/384};
+ if(beam==='simple'&&load==='udl')return{mP:L=>L*L/8,vP:L=>L/2,dP:L=>5*L**4/384,mw:1/8,vw:1/2,dw:5/384};
+ if(beam==='cant'&&load==='point')return{mP:L=>L,vP:()=>1,dP:L=>L**3/3,mw:1/2,vw:1,dw:1/8};
+ return{mP:L=>L*L/2,vP:L=>L,dP:L=>L**4/8,mw:1/2,vw:1,dw:1/8};
+}
+// check: load Q (N for point, N/mm for udl), span L mm
+function check(s,kind,o,L,Q){
+ const c=coef(o.beam,o.load),w=o.self?s.w*G/1000:0,a=allow(s,kind,o,L),Aw=shearArea(s,kind),EI=E*s.I;
+ const M=Q*c.mP(L)+w*c.mw*L*L, V=Q*c.vP(L)+w*c.vw*L, d=(Q*c.dP(L)+w*c.dw*L**4)/EI;
+ const dl=o.defl==='none'?Infinity:o.defl==='mm'?o.deflMm:L/Number(o.defl);
+ const Ma=a.fb*s.Z, Va=Aw?a.fs*Aw:Infinity;
+ return{M,V,d,Ma,Va,dl,a,Aw,w,rM:M/Ma,rV:V/Va,rD:dl===Infinity?0:d/dl};
+}
+function maxLoad(s,kind,o,L){
+ const c=coef(o.beam,o.load),w=o.self?s.w*G/1000:0,a=allow(s,kind,o,L),Aw=shearArea(s,kind),EI=E*s.I;
+ const Ma=a.fb*s.Z,Va=Aw?a.fs*Aw:Infinity;
+ const dl=o.defl==='none'?Infinity:o.defl==='mm'?o.deflMm:L/Number(o.defl);
+ const qM=(Ma-w*c.mw*L*L)/c.mP(L), qV=(Va-w*c.vw*L)/c.vP(L), qD=dl===Infinity?Infinity:(dl*EI-w*c.dw*L**4)/c.dP(L);
+ const lims=[['曲げ',qM],['せん断',qV],['たわみ',qD]].sort((x,y)=>x[1]-y[1]);
+ return{Q:lims[0][1],by:lims[0][0],qM,qV,qD,Ma,a};
+}
+function maxSpan(s,kind,o,Q){
+ const ok=L=>{const r=check(s,kind,o,L,Q);return r.rM<=1&&r.rV<=1&&r.rD<=1};
+ let lo=1,hi=30000;
+ if(!ok(lo))return{L:0};
+ if(ok(hi))return{L:hi,over:true};
+ for(let i=0;i<60;i++){const m=(lo+hi)/2;ok(m)?lo=m:hi=m}
+ const r=check(s,kind,o,hi,Q);
+ const by=r.rM>=r.rV&&r.rM>=r.rD?'曲げ':r.rV>=r.rD?'せん断':'たわみ';
+ return{L:lo,by};
+}
+{
+const $=id=>document.getElementById(id),f=$('f');
+const MATS={pipe:null,box:['STKR400','STKR490'],h:['SS400','SM490'],c:['SS400','SM490'],custom:null};
+const rv=n=>f.querySelector(`input[name=${n}]:checked`).value;
+const num=id=>parseFloat($(id).value);
+const KEY='beamcalc.v1';
+function fillSizes(keep){
+ const k=$('kind').value;$('sizeBox').classList.toggle('hide',k==='custom');$('customBox').classList.toggle('hide',k!=='custom');
+ if(k!=='custom'){const L=SECTIONS[k].list;$('size').innerHTML=L.map((s,i)=>`<option value="${i}">${s.n}</option>`).join('');if(keep!=null&&keep<L.length)$('size').value=keep}
+ fillMat();
+}
+function fillMat(keep){
+ const k=$('kind').value,m=$('mat');
+ if(k==='pipe'){const s=SECTIONS.pipe.list[$('size').value];m.innerHTML=`<option>${s.mat}</option>`;m.disabled=true}
+ else if(k==='custom'){m.innerHTML='<option>入力値</option>';m.disabled=true}
+ else{m.disabled=false;const cur=keep||m.value;m.innerHTML=MATS[k].map(x=>`<option>${x}</option>`).join('');if(MATS[k].includes(cur))m.value=cur}
+}
+function sec(){
+ const k=$('kind').value;
+ if(k==='custom'){const Aw=num('cAw');return{n:'任意入力',Z:num('cZ')*1e3,I:num('cI')*1e4,w:num('cW')||0,Aw:Aw>0?Aw*100:0,A:0}}
+ return SECTIONS[k].list[$('size').value];
+}
+function opts(){
+ const k=$('kind').value,s=sec();
+ return{mode:rv('mode'),beam:rv('beam'),load:rv('load'),term:rv('term'),fbCustom:num('fbC'),mat:k==='pipe'?s.mat:$('mat').value,ft:num('cFt'),
+  lbMode:$('lbMode').value==='len'?'len':$('lbMode').value,lb:num('lb')*1000,defl:$('defl').value,deflMm:num('dmm'),self:$('self').checked};
+}
+const kg=x=>x>=100?Math.floor(x).toLocaleString('ja-JP'):x>=10?(Math.floor(x*10)/10).toFixed(1):(Math.floor(x*100)/100).toFixed(2);
+const f2=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+function ui(){
+ const o=opts(),k=$('kind').value;
+ $('spanBox').classList.toggle('hide',o.mode!=='load');$('loadBox').classList.toggle('hide',o.mode!=='span');
+ $('ptLab').textContent=o.beam==='simple'?'集中荷重（中央）':'集中荷重（先端）';
+ $('QUnit').textContent=o.load==='udl'?'kg/m':'kg';$('QLab').textContent=o.load==='udl'?'等分布荷重（1mあたり）':'積載荷重';
+ $('fbBox').classList.toggle('hide',o.term!=='custom');
+ $('ltbBox').classList.toggle('hide',!(k==='h'||k==='c')||o.term==='custom');
+ $('lbBox').classList.toggle('hide',$('lbMode').value!=='len');
+ $('dmmBox').classList.toggle('hide',o.defl!=='mm');
+}
+function run(){
+ ui();save();
+ const o=opts(),k=$('kind').value,s=sec();
+ const bad=v=>!(v>0);
+ if(bad(s.Z)||bad(s.I)||(o.term==='custom'&&bad(o.fbCustom))||(k==='custom'&&o.term!=='custom'&&bad(o.ft))||(o.lbMode==='len'&&bad(o.lb))||(o.defl==='mm'&&bad(o.deflMm)))return show({err:'入力値を確かめてください'});
+ const udl=o.load==='udl';
+ if(o.mode==='load'){
+  const L=num('L')*1000;if(bad(L))return show({err:'支間長を入れてください'});
+  const r=maxLoad(s,k,o,L);
+  if(!(r.Q>0))return show({err:'自重だけで許容を超えます',L,o,s,k});
+  const c=check(s,k,o,L,r.Q);
+  show({o,s,k,L,Q:r.Q,by:r.by,c,mode:'load'});
+ }else{
+  const qIn=num('Q');if(!(qIn>=0))return show({err:'荷重を入れてください'});
+  const Q=udl?qIn*G/1000:qIn*G;
+  const r=maxSpan(s,k,o,Q);
+  if(!(r.L>0))return show({err:'この荷重ではどの支間でももちません',o,s,k});
+  const L=Math.floor(r.L/10)*10||r.L;
+  const c=check(s,k,o,L,Q);
+  show({o,s,k,L,Q,by:r.over?null:r.by,over:r.over,c,mode:'span'});
+ }
+}
+function show(R){
+ const aK=$('aK'),aV=$('aV'),aS=$('aS');
+ if(R.err){aK.textContent='計算できません';aV.innerHTML='—';aS.textContent=R.err;$('cks').innerHTML='';$('meta').innerHTML='';$('dockT').textContent=R.err;draw(null);return}
+ const {o,s,k,L,Q,c}=R,udl=o.load==='udl';
+ const qkg=udl?Q*1000/G:Q/G,tot=udl?Q*L/G:qkg;
+ const term=o.term==='long'?'長期':o.term==='short'?'短期':'直接入力';
+ if(R.mode==='load'){
+  aK.textContent=udl?`支間 ${f2(L/1000)} m に載せられる等分布荷重`:`支間 ${f2(L/1000)} m に載せられる荷重`;
+  aV.innerHTML=`${kg(qkg)}<small>${udl?'kg/m':'kg'}</small>`;
+  aS.textContent=`${udl?`全体で ${kg(tot)} kg、`:''}${f2(qkg*G/1000,2)} kN${udl?'/m':''}。${R.by}で決まります（${term}）。`;
+  $('dockT').textContent=`最大 ${kg(qkg)} ${udl?'kg/m':'kg'}（${R.by}）`;
+ }else{
+  aK.textContent=`${udl?`${kg(qkg)} kg/m`:`${kg(qkg)} kg`} を載せるときの支間長`;
+  aV.innerHTML=R.over?`30<small>m 以上</small>`:`${f2(L/1000)}<small>m 以下</small>`;
+  aS.textContent=R.over?'30 m まで計算しても余裕があります。':`これより長いと${R.by}が許容を超えます（${term}）。`;
+  $('dockT').textContent=R.over?'支間 30 m 以上でも可':`支間 ${f2(L/1000)} m 以下（${R.by}）`;
+ }
+ const rows=[['曲げ',c.rM,`${f2(c.M/1e6)} / ${f2(c.Ma/1e6)} kN·m`,`Ma＝fb×Z＝${f2(c.a.fb,1)} N/mm²×${f2(s.Z/1e3,s.Z<1e5?2:0)} cm³`],
+  ['せん断',c.Va===Infinity?null:c.rV,c.Va===Infinity?'検討なし':`${f2(c.V/1e3)} / ${f2(c.Va/1e3)} kN`,c.Va===Infinity?'':`fs＝${f2(c.a.fs,1)} N/mm²、せん断面積 ${f2(c.Aw/100,2)} cm²`],
+  ['たわみ',c.dl===Infinity?null:c.rD,c.dl===Infinity?`${f2(c.d,1)} mm（制限なし）`:`${f2(c.d,1)} / ${f2(c.dl,1)} mm`,`E＝205,000 N/mm²、I＝${f2(s.I/1e4,s.I<1e6?2:0)} cm⁴`]];
+ const mx=Math.max(...rows.map(r=>r[1]||0));
+ $('cks').innerHTML=rows.map(([n,r,v,d])=>`<div class="ck${r!=null&&r>1.0001?' ng':r!=null&&r>=mx-1e-6?' gov':''}"><b>${n}</b><span class="num">${v}</span><span class="num">${r==null?'':Math.round(r*100)+'%'}</span><span class="d">${d}</span><span class="bar"><i style="width:${r==null?0:Math.min(100,r*100)}%"></i></span></div>`).join('');
+ const lt=c.a.ltb,m=[];
+ m.push(`<p>${s.n}　${k==='custom'?'':o.mat+'　'}自重 ${f2(s.w,2)} kg/m${o.self?'（含む）':'（含まない）'}</p>`);
+ m.push(`<p>許容曲げ応力度 fb＝${f2(c.a.fb,1)} N/mm²（${term}${o.term==='short'?'＝長期×1.5':''}）</p>`);
+ if(lt)m.push(`<p>横座屈：lb＝${f2(lt.lb/1000)} m、i＝${f2(lt.i/10,2)} cm、Λ＝${f2(lt.Lam,0)} → 長期 fb＝${f2(Math.min(c.a.ft,Math.max(lt.f1,lt.f2)),1)}（基準値 ${c.a.ft}）</p>`);
+ $('meta').innerHTML=m.join('');
+ draw({o,L,qkg,M:c.M});
+ secTable(s,k);
+}
+function secTable(s,k){
+ const h=k==='h'||k==='c';
+ $('secTbl').innerHTML=`<table><tr><th>部材</th>${h?'<th>H×B×t₁×t₂</th>':''}<th>A cm²</th><th>I cm⁴</th><th>Z cm³</th><th>kg/m</th></tr><tr><td>${s.n.split(' ')[0]}</td>${h?`<td>${s.H}×${s.B}×${s.t1}×${s.t2}</td>`:''}<td>${s.A?f2(s.A/100,2):'—'}</td><td>${f2(s.I/1e4,s.I<1e6?2:0)}</td><td>${f2(s.Z/1e3,s.Z<1e5?2:0)}</td><td>${f2(s.w,2)}</td></tr></table>`;
+}
+let last=null;const sv=$('sv');
+function draw(d){
+ if(d!==undefined)last=d;d=last;const W=sv.clientWidth,H=sv.clientHeight;
+ if(!d||!W){sv.innerHTML='';return}
+ const {o,L,qkg,M}=d,cant=o.beam==='cant',udl=o.load==='udl';
+ const x0=cant?44:36,x1=W-(cant?28:36),y=78,ink='';let g='';
+ g+=`<rect x="${x0}" y="${y-5}" width="${x1-x0}" height="10" rx="2" class="bm"/>`;
+ if(cant){g+=`<rect x="${x0-22}" y="${y-38}" width="22" height="76" class="sp"/>`;for(let i=0;i<6;i++)g+=`<line x1="${x0-22}" y1="${y-30+i*12}" x2="${x0-6}" y2="${y-42+i*12}" class="ln"/>`}
+ else for(const x of [x0,x1])g+=`<path d="M${x} ${y+5} l-11 19 h22 z" class="sp"/>`;
+ const lab=udl?`${kg(qkg)} kg/m`:`${kg(qkg)} kg`,arr=(x,y1,y2,sw)=>`<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2-7}" stroke="#d29400" stroke-width="${sw}"/><path d="M${x-5} ${y2-9} L${x} ${y2} L${x+5} ${y2-9}z" fill="#d29400"/>`;
+ if(udl){const n=Math.max(5,Math.round((x1-x0)/34));g+=`<line x1="${x0}" y1="${y-34}" x2="${x1}" y2="${y-34}" stroke="#d29400" stroke-width="2"/>`;for(let i=0;i<=n;i++)g+=arr(x0+(x1-x0)*i/n,y-34,y-6,1.6);g+=`<text x="${(x0+x1)/2}" y="${y-44}" text-anchor="middle">${lab}</text>`}
+ else{const x=cant?x1:(x0+x1)/2;g+=arr(x,y-52,y-6,3);g+=`<text x="${x+(cant?-10:10)}" y="${y-40}" text-anchor="${cant?'end':'start'}">${lab}</text>`}
+ const yd=y+40;g+=`<line x1="${x0}" y1="${yd}" x2="${x1}" y2="${yd}" class="dm"/><line x1="${x0}" y1="${yd-6}" x2="${x0}" y2="${yd+6}" class="dm"/><line x1="${x1}" y1="${yd-6}" x2="${x1}" y2="${yd+6}" class="dm"/><rect x="${(x0+x1)/2-46}" y="${yd-10}" width="92" height="20" class="bgf"/><text x="${(x0+x1)/2}" y="${yd+5}" text-anchor="middle">L＝${f2(L/1000)} m</text>`;
+ const ym=yd+22,hm=Math.max(30,H-ym-26);let p=`M${x0} ${ym}`;const N=40;
+ for(let i=0;i<=N;i++){const t=i/N,x=x0+(x1-x0)*t;let v;
+  if(!cant)v=udl?4*t*(1-t):1-Math.abs(1-2*t);else v=udl?(1-t)**2:(1-t);
+  p+=` L${x} ${ym+hm*v}`}
+ p+=` L${x1} ${ym} Z`;
+ g+=`<path d="${p}" class="mo"/>`;
+ const xm=cant?x0+8:(x0+x1)/2,txt=`Mmax ${f2(M/1e6)} kN·m`;
+ g+=`<text x="${cant?xm:xm}" y="${ym+hm+18}" text-anchor="${cant?'start':'middle'}">${txt}</text>`;
+ sv.innerHTML=g;
+}
+const ro=new ResizeObserver(()=>draw());ro.observe(sv);
+function save(){try{const d={};for(const el of f.elements){if(!el.name&&!el.id)continue;if(el.type==='radio'){if(el.checked)d[el.name]=el.value}else if(el.type==='checkbox')d[el.id]=el.checked;else d[el.id]=el.value}localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+function load(){let d;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+ if(!d){fillSizes();return}
+ for(const el of f.elements){if(el.type==='radio'){if(d[el.name]!=null)el.checked=el.value===d[el.name]}else if(el.type==='checkbox'){if(d[el.id]!=null)el.checked=d[el.id]}else if(el.id&&d[el.id]!=null&&el.id!=='size'&&el.id!=='mat')el.value=d[el.id]}
+ fillSizes(d.size);fillMat(d.mat);
+}
+f.addEventListener('input',e=>{if(e.target.id==='kind')fillSizes(0);else if(e.target.id==='size')fillMat();run()});
+$('dockA').addEventListener('click',e=>{e.preventDefault();window.scrollTo({top:0,behavior:'smooth'})});
+f.addEventListener('submit',e=>e.preventDefault());
+load();run();
+}
+</script>
+</body></html>
