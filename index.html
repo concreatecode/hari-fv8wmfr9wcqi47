@@ -42,6 +42,8 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "BIZ UDPGot
 .seg span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 8px;font-size:15px;line-height:1.3;cursor:pointer}
 .seg input:checked+span{background:var(--ink);color:var(--page);font-weight:700}
 .seg input:focus-visible+span{outline:3px solid var(--red);outline-offset:-4px}
+.seg input:disabled,.seg input:disabled+span{cursor:not-allowed}
+.seg input:disabled+span{color:var(--sub);opacity:.45}
 
 /* 問いの一文と答え */
 .ask{margin:22px 0 0;font-size:19px;font-weight:700;line-height:1.9}
@@ -85,6 +87,7 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.65 "BIZ UDPGot
 .ck.gov .jd span,.ck.ng .jd span{border:1.5px solid var(--red);border-radius:50%;padding:3px 4px;display:inline-block;line-height:1}
 .meta{font-size:13px;color:var(--sub);margin-top:12px}
 .meta p{margin:0 0 3px}
+.meta .warn{color:var(--red);font-weight:700}
 
 /* 条件の入力 */
 .cond fieldset{border:0;margin:0;padding:16px 0;border-top:1px solid var(--line)}
@@ -169,11 +172,13 @@ td{font-family:var(--num);font-size:16px}
  </fieldset>
  <fieldset><legend>許容応力度</legend>
   <div class="seg"><label><input type="radio" name="term" value="long" checked><span>長期</span></label><label><input type="radio" name="term" value="short"><span>短期（×1.5）</span></label><label><input type="radio" name="term" value="custom"><span>直接入力</span></label></div>
+  <p id="pipeNote" class="note hide">単管の 235 N/mm² は労働安全衛生規則の許容応力（長期・短期の区別なし）なので、短期の割増しはしません。</p>
   <div id="fbBox" class="hide" style="margin-top:12px"><div class="unit"><input type="number" id="fbC" step="any" value="210" aria-label="許容曲げ応力度"><span>N/mm²</span></div><p class="note">仮設構造物工指針など別の基準の値を使うときに。横座屈の低減はかけません。</p></div>
  </fieldset>
  <fieldset id="ltbBox" class="hide"><legend>横座屈（圧縮フランジの拘束）</legend>
   <select id="lbMode" aria-label="横座屈の拘束"><option value="span">拘束なし（支間全体で検討）</option><option value="len">拘束点の間隔を入れる</option><option value="none">全長拘束あり（横座屈を考えない）</option></select>
   <div id="lbBox" class="hide" style="margin-top:12px"><div class="unit"><input type="number" id="lb" step="0.1" value="1.0" aria-label="拘束点の間隔"><span>m</span></div></div>
+  <p id="cantNote" class="note hide">片持ち梁で先端に横拘束がないときは、張出し長さの2倍を lb とします。先端を横つなぎで止めるなら「拘束点の間隔」に張出し長さを入れてください。</p>
  </fieldset>
  <fieldset><legend>たわみの制限</legend>
   <div class="row2"><select id="defl" aria-label="たわみの制限"><option value="none">検討しない</option><option value="200">L/200</option><option value="250">L/250</option><option value="300" selected>L/300</option><option value="400">L/400</option><option value="500">L/500</option><option value="mm">mmで指定</option></select>
@@ -185,9 +190,9 @@ td{font-family:var(--num);font-size:16px}
 
 <div class="wrap notes">
 <details><summary>計算の前提と注意</summary><ul>
-<li>許容応力度は鋼構造設計規準の長期（降伏点Fの1/1.5）。短期はその1.5倍。単管STK500はメーカー表示の許容応力度 235 N/mm²（2,400 kgf/cm²）を長期として使っています。</li>
-<li>H形鋼・溝形鋼は横座屈を考え、旧規準式 fb＝max｛(1−0.4(lb/i)²/(CΛ²))ft, 89,000/(lb·h/Af)｝≦ft（C＝1）で低減します。片持ち梁は張出し長さを lb とします。</li>
-<li>単管・角形鋼管は横座屈を考えません。溝形鋼は荷重がせん断中心を外れるとねじれが出るので、ウェブ面に荷重が載る使い方を前提にしています。</li>
+<li>許容応力度は鋼構造設計規準の長期（降伏点Fの1/1.5）。短期はその1.5倍。単管STK500は労働安全衛生規則第241条の値（降伏点と引張強さ×3/4の小さい方の2/3）でメーカー表示の 235 N/mm²（2,400 kgf/cm²）を使います。この値には長期・短期の区別がないので、単管では短期を選べません。</li>
+<li>H形鋼・溝形鋼は横座屈を考え、旧規準式 fb＝max｛(1−0.4(lb/i)²/(CΛ²))ft, 89,000/(lb·h/Af)｝≦ft（C＝1）で低減します。片持ち梁で「拘束なし」のときは、先端が横に動ける分を見込んで張出し長さの2倍を lb とします。</li>
+<li>単管・角形鋼管は横座屈を考えません。溝形鋼は荷重がせん断中心（ウェブの外側）を通らないとねじれるため、上の式では危険側になることがあります。横つなぎで拘束点の間隔を短くするか、背合わせ（2本組）で使ってください。</li>
 <li>せん断の許容応力度は fb の基準値÷√3。せん断に効く断面積は、H・溝形がウェブ（H−2t₂）t₁、角形鋼管が両側ウェブ、単管が断面積の1/2（最大せん断応力 2V/A）です。</li>
 <li>強軸まわりの曲げだけを見ています。支点の局部座屈、ウェブのクリップリング、接合部、クランプの耐力は別に確かめてください。</li>
 <li>荷重は kg を重力加速度 9.80665 で kN に換えています。衝撃や動的な荷重の割増しは入っていないので、必要なら荷重に掛けて入れてください。</li>
@@ -246,16 +251,19 @@ const SECTIONS={
 function allow(s,kind,o,L){
  const m=MAT[o.mat]||{F:o.F||235,ft:o.ft||156};
  let ft=kind==='custom'?o.ft:m.ft, F=kind==='custom'?ft*1.5:m.F, fb=ft, ltb=null;
+ // 直接入力：入れた値をそのまま使う（横座屈の低減なし）
+ if(o.term==='custom'){fb=o.fbCustom;return{fb,fs:fb/Math.sqrt(3),ft,ltb:null,k:1}}
  if((kind==='h'||kind==='c')&&o.lbMode!=='none'){
-  const lb=o.lbMode==='span'?L:o.lb;
+  // 片持ち梁で拘束なし：先端が横に動けるので張出し長さの2倍を lb とする
+  const lb=o.lbMode==='span'?(o.beam==='cant'?2*L:L):o.lb;
   const hw=s.H/6,At=s.B*s.t2+hw*s.t1,It=s.t2*s.B**3/12+hw*s.t1**3/12,i=Math.sqrt(It/At);
   const Lam=Math.sqrt(Math.PI**2*E/(0.6*F)),C=1;
   const f1=(1-0.4*(lb/i)**2/(C*Lam*Lam))*ft, f2=89000/(lb*s.H/(s.B*s.t2));
   fb=Math.min(ft,Math.max(f1,f2,0));ltb={lb,i,Lam,f1,f2};
  }
  let fs=ft/Math.sqrt(3);
- const k=o.term==='short'?1.5:1;
- if(o.term==='custom'){fb=o.fbCustom;fs=o.fbCustom/Math.sqrt(3);return{fb,fs,ft,ltb,k:1}}
+ // 単管は安衛則の許容応力（長期・短期の区別なし）なので割増ししない
+ const k=o.term==='short'&&kind!=='pipe'?1.5:1;
  return{fb:fb*k,fs:fs*k,ft,ltb,k};
 }
 function shearArea(s,kind){
@@ -328,7 +336,13 @@ function opts(){
 const kg=x=>x>=100?Math.floor(x).toLocaleString('ja-JP'):x>=10?(Math.floor(x*10)/10).toFixed(1):(Math.floor(x*100)/100).toFixed(2);
 const f2=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
 function ui(){
+ // 単管は短期を選べない（選ばれていたら長期に戻す）
+ const isPipe=$('kind').value==='pipe',tShort=f.querySelector('input[name=term][value=short]');
+ tShort.disabled=isPipe;if(isPipe&&tShort.checked)f.querySelector('input[name=term][value=long]').checked=true;
+ $('pipeNote').classList.toggle('hide',!isPipe);
  const o=opts(),k=$('kind').value,udl=o.load==='udl';
+ $('lbMode').options[0].textContent=o.beam==='cant'?'拘束なし（張出し長さの2倍で検討）':'拘束なし（支間全体で検討）';
+ $('cantNote').classList.toggle('hide',o.beam!=='cant'||$('lbMode').value==='none');
  $('spanBox').classList.toggle('hide',o.mode!=='load');$('loadBox').classList.toggle('hide',o.mode!=='span');
  $('ptLab').textContent=o.beam==='simple'?'集中荷重（中央）':'集中荷重（先端）';
  $('LTail').textContent=udl?'載せられる等分布荷重は':'載せられる荷重は';
@@ -390,7 +404,8 @@ function show(R){
  const lt=c.a.ltb,m=[];
  m.push(`<p>${s.n}　${k==='custom'?'':o.mat+'　'}自重 ${f2(s.w,2)} kg/m${o.self?'（含む）':'（含まない）'}</p>`);
  m.push(`<p>許容曲げ応力度 fb＝${f2(c.a.fb,1)} N/mm²（${o.term==='long'?'長期':o.term==='short'?'短期＝長期×1.5':'直接入力'}）。右の数字は検定比（作用÷許容）</p>`);
- if(lt)m.push(`<p>横座屈：lb＝${f2(lt.lb/1000)} m、i＝${f2(lt.i/10,2)} cm、Λ＝${f2(lt.Lam,0)} → 長期 fb＝${f2(Math.min(c.a.ft,Math.max(lt.f1,lt.f2)),1)}（基準値 ${c.a.ft}）</p>`);
+ if(lt)m.push(`<p>横座屈：lb＝${f2(lt.lb/1000)} m${o.beam==='cant'&&o.lbMode==='span'?'（張出し長さ×2）':''}、i＝${f2(lt.i/10,2)} cm、Λ＝${f2(lt.Lam,0)} → 長期 fb＝${f2(Math.min(c.a.ft,Math.max(lt.f1,lt.f2)),1)}（基準値 ${c.a.ft}）</p>`);
+ if(k==='c'&&lt)m.push('<p class="warn">溝形鋼は荷重がせん断中心（ウェブの外側）を通らないとねじれるため、この横座屈の値は危険側になることがあります。横つなぎで拘束点の間隔を短くするか、背合わせ（2本組）で使ってください。</p>');
  $('meta').innerHTML=m.join('');
  draw({o,L,qkg,M:c.M});
  secTable(s,k);
