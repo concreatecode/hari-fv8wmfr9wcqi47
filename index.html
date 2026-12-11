@@ -163,6 +163,9 @@ td{font-family:var(--num);font-size:16px}
   <div class="row2"><div><label class="lab" for="kind">種類</label><select id="kind"><option value="pipe">単管（φ48.6）</option><option value="box">角形鋼管</option><option value="h">H形鋼</option><option value="c">溝形鋼</option><option value="custom">任意入力</option></select></div>
   <div><label class="lab" for="mat">材質</label><select id="mat"></select></div></div>
   <div id="sizeBox" style="margin-top:12px"><label class="lab" for="size">サイズ</label><select id="size"></select></div>
+  <div id="axisBox" class="hide" style="margin-top:12px"><span class="lab" id="axisLab">使う向き</span>
+   <div class="seg" role="radiogroup" aria-labelledby="axisLab"><label><input type="radio" name="axis" value="strong" checked><span>強軸（ウェブ縦）</span></label><label><input type="radio" name="axis" value="weak"><span>弱軸（寝かせる）</span></label></div>
+   <p id="weakNote" class="note hide">弱軸の曲げは横座屈しないので低減はかけません。強軸よりずっと弱いので、向きを確かめてください。</p></div>
   <div id="customBox" class="hide" style="margin-top:12px">
    <div class="row2"><div><label class="lab" for="cZ">断面係数 Z</label><div class="unit"><input type="number" id="cZ" step="any" value="3.83"><span>cm³</span></div></div>
    <div><label class="lab" for="cI">断面二次モーメント I</label><div class="unit"><input type="number" id="cI" step="any" value="9.32"><span>cm⁴</span></div></div>
@@ -196,12 +199,13 @@ td{font-family:var(--num);font-size:16px}
 <li>H形鋼・溝形鋼は横座屈を考え、旧規準式 fb＝max｛(1−0.4(lb/i)²/(CΛ²))ft, 89,000/(lb·h/Af)｝≦ft（C＝1）で低減します。溝形鋼は荷重面内に対称軸がないので、大きい方をとらず 89,000/(lb·h/Af) の式だけを使います。片持ち梁で「拘束なし」のときは、先端が横に動ける分を見込んで張出し長さの2倍を lb とします。</li>
 <li>単管・角形鋼管は横座屈を考えません。溝形鋼は荷重がせん断中心（ウェブの外側）を通らないとねじれるため、この式でも危険側になることがあります。横つなぎで拘束点の間隔を短くするか、背合わせ（2本組）で使ってください。</li>
 <li>せん断の許容応力度は fb の基準値÷√3。せん断に効く断面積は、H・溝形がウェブ（H−2t₂）t₁、角形鋼管が両側ウェブ、単管が断面積の1/2（最大せん断応力 2V/A）です。</li>
-<li>強軸まわりの曲げだけを見ています。支点の局部座屈、ウェブのクリップリング、接合部、クランプの耐力は別に確かめてください。</li>
+<li>H形鋼・溝形鋼は「使う向き」で強軸（ウェブを縦）か弱軸（ウェブを横に寝かせる）かを選べます。弱軸は断面表の Iy・Zy を使い、横座屈の低減はかけません（fb＝ft）。弱軸のせん断は上下フランジ2枚で受けるとして、せん断に効く断面積を 2Bt₂÷1.5（長方形の最大せん断応力 1.5V/A）とします。溝形鋼の Zy は小さい方の値です。角形鋼管（正方形）と単管はどちら向きでも同じです。</li>
+<li>二軸曲げ（斜めからの荷重）は見ていません。支点の局部座屈、ウェブのクリップリング、接合部、クランプの耐力は別に確かめてください。</li>
 <li>荷重は kg を重力加速度 9.80665 で kN に換えています。衝撃や動的な荷重の割増しは入っていないので、必要なら荷重に掛けて入れてください。</li>
 <li>このページは手早い確認用です。正式な計算書は所定の基準で作成してください。</li>
 </ul></details>
 <details><summary>断面性能の出典</summary><ul>
-<li>H形鋼・溝形鋼：日鉄 建設用資材ハンドブック（2025年改訂）の断面性能表（<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-28.pdf">H形鋼</a>、<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-45.pdf">溝形鋼</a>）</li>
+<li>H形鋼・溝形鋼：日鉄 建設用資材ハンドブック（2025年改訂）の断面性能表（<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-28.pdf">H形鋼</a>、<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-45.pdf">溝形鋼</a>）。強軸 Ix・Zx、弱軸 Iy・Zy とも表の値</li>
 <li>単管：JIS G 3444 の寸法から計算（φ48.6×2.4 は A＝3.48 cm²、I＝9.32 cm⁴、Z＝3.83 cm³、2.73 kg/m）。<a href="https://www.ipros.com/product/detail/2000532655/">大和鋼管工業の製品ページ</a>の値と一致。</li>
 <li>角形鋼管：JIS G 3466 の計算方法（外側の角の半径 2t）で計算。□-50 の各厚さは<a href="https://www.nipponsteel.com/product/construction/handbook/pdf/3-65.pdf">日鉄の断面性能表</a>と一致。</li>
 <li>横座屈の式：<a href="https://www.cst.nihon-u.ac.jp/research/gakujutu/63/pdf/B-62.pdf">日本大学 学術講演会論文（旧規準式の紹介）</a>で式の形を確認。E＝205,000 N/mm²。</li>
@@ -232,22 +236,25 @@ const SECTIONS={
   {n:'φ48.6×2.3 STK400',mat:'STK400',...pipe(48.6,2.3),t:2.3}]},
  box:{name:'角形鋼管（STKR）',list:[[50,2.3],[50,3.2],[60,2.3],[60,3.2],[75,3.2],[75,4.5],[100,3.2],[100,4.5],[100,6],[125,4.5],[125,6],[150,4.5],[150,6],[150,9],[200,6],[200,9]].map(([b,t])=>({n:`□-${b}×${b}×${t.toFixed(1)}`,mat:'STKR400',...boxSec(b,t),t}))},
  h:{name:'H形鋼',list:[
-  // H,B,t1,t2,A(cm2),w(kg/m),Ix(cm4),Zx(cm3)  日鉄 建設用資材ハンドブック
-  [100,50,5,7,11.85,9.30,187,37.5],[125,60,6,8,16.69,13.1,409,65.5],[150,75,5,7,17.85,14.0,666,88.8],[175,90,5,8,22.90,18.0,1210,138],
-  [200,100,5.5,8,26.67,20.9,1810,181],[250,125,6,9,36.97,29.0,3960,317],[300,150,6.5,9,46.78,36.7,7210,481],[350,175,7,11,62.91,49.4,13500,771],
-  [400,200,8,13,83.37,65.4,23500,1170],[450,200,9,14,95.43,74.9,32900,1460],[500,200,10,16,112.3,88.2,46800,1870],
-  [148,100,6,9,26.35,20.7,1000,135],[194,150,6,9,38.11,29.9,2630,271],[244,175,7,11,55.49,43.6,6040,495],[294,200,8,12,71.05,55.8,11100,756],
-  [340,250,9,14,99.53,78.1,21200,1250],[390,300,10,16,133.3,105,37900,1940],
-  [100,100,6,8,21.59,16.9,378,75.6],[125,125,6.5,9,30.00,23.6,839,134],[150,150,7,10,39.65,31.1,1620,216],[175,175,7.5,11,51.43,40.4,2900,331],
-  [200,200,8,12,63.53,49.9,4720,472],[250,250,9,14,91.43,71.8,10700,860],[300,300,10,15,118.5,93.0,20200,1350]
- ].map(([H,B,t1,t2,A,w,I,Z])=>({n:`H-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3}))},
+  // H,B,t1,t2,A(cm2),w(kg/m),Ix(cm4),Zx(cm3),Iy(cm4),Zy(cm3)  日鉄 建設用資材ハンドブック 3-28
+  [100,50,5,7,11.85,9.30,187,37.5,14.8,5.91],[125,60,6,8,16.69,13.1,409,65.5,29.1,9.71],[150,75,5,7,17.85,14.0,666,88.8,49.5,13.2],[175,90,5,8,22.90,18.0,1210,138,97.5,21.7],
+  [200,100,5.5,8,26.67,20.9,1810,181,134,26.7],[250,125,6,9,36.97,29.0,3960,317,294,47.0],[300,150,6.5,9,46.78,36.7,7210,481,508,67.7],[350,175,7,11,62.91,49.4,13500,771,984,112],
+  [400,200,8,13,83.37,65.4,23500,1170,1740,174],[450,200,9,14,95.43,74.9,32900,1460,1870,187],[500,200,10,16,112.3,88.2,46800,1870,2140,214],
+  [148,100,6,9,26.35,20.7,1000,135,150,30.1],[194,150,6,9,38.11,29.9,2630,271,507,67.6],[244,175,7,11,55.49,43.6,6040,495,984,112],[294,200,8,12,71.05,55.8,11100,756,1600,160],
+  [340,250,9,14,99.53,78.1,21200,1250,3650,292],[390,300,10,16,133.3,105,37900,1940,7200,480],
+  [100,100,6,8,21.59,16.9,378,75.6,134,26.7],[125,125,6.5,9,30.00,23.6,839,134,293,46.9],[150,150,7,10,39.65,31.1,1620,216,563,75.1],[175,175,7.5,11,51.43,40.4,2900,331,984,112],
+  [200,200,8,12,63.53,49.9,4720,472,1600,160],[250,250,9,14,91.43,71.8,10700,860,3650,292],[300,300,10,15,118.5,93.0,20200,1350,6750,450]
+ ].map(([H,B,t1,t2,A,w,I,Z,Iy,Zy])=>({n:`H-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3,Iy:Iy*1e4,Zy:Zy*1e3}))},
  c:{name:'溝形鋼',list:[
-  [75,40,5,7,8.818,6.92,75.3,20.1],[100,50,5,7.5,11.92,9.36,188,37.6],[125,65,6,8,17.11,13.4,424,67.8],[150,75,6.5,10,23.71,18.6,861,115],
-  [150,75,9,12.5,30.59,24.0,1050,140],[180,75,7,10.5,27.20,21.4,1380,153],[200,80,7.5,11,31.33,24.6,1950,195],[200,90,8,13.5,38.65,30.3,2490,249],
-  [250,90,9,13,44.07,34.6,4180,334],[250,90,11,14.5,51.17,40.2,4680,374],[300,90,9,13,48.57,38.1,6440,429],[300,90,10,15.5,55.74,43.8,7410,494],
-  [300,90,12,16,61.90,48.6,7870,525],[380,100,10.5,16,69.39,54.5,14500,763],[380,100,13,20,85.71,67.3,17600,926]
- ].map(([H,B,t1,t2,A,w,I,Z])=>({n:`[-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3}))}
+  // H,B,t1,t2,A(cm2),w(kg/m),Ix(cm4),Zx(cm3),Iy(cm4),Zy(cm3)  日鉄 建設用資材ハンドブック 3-45（Zy は小さい方）
+  [75,40,5,7,8.818,6.92,75.3,20.1,12.2,4.47],[100,50,5,7.5,11.92,9.36,188,37.6,26.0,7.52],[125,65,6,8,17.11,13.4,424,67.8,61.8,13.4],[150,75,6.5,10,23.71,18.6,861,115,117,22.4],
+  [150,75,9,12.5,30.59,24.0,1050,140,147,28.3],[180,75,7,10.5,27.20,21.4,1380,153,131,24.3],[200,80,7.5,11,31.33,24.6,1950,195,168,29.1],[200,90,8,13.5,38.65,30.3,2490,249,277,44.2],
+  [250,90,9,13,44.07,34.6,4180,334,294,44.5],[250,90,11,14.5,51.17,40.2,4680,374,329,49.9],[300,90,9,13,48.57,38.1,6440,429,309,45.7],[300,90,10,15.5,55.74,43.8,7410,494,360,54.1],
+  [300,90,12,16,61.90,48.6,7870,525,379,56.4],[380,100,10.5,16,69.39,54.5,14500,763,535,70.5],[380,100,13,20,85.71,67.3,17600,926,655,87.8]
+ ].map(([H,B,t1,t2,A,w,I,Z,Iy,Zy])=>({n:`[-${H}×${B}×${t1}×${t2}`,mat:'SS400',H,B,t1,t2,A:A*100,w,I:I*1e4,Z:Z*1e3,Iy:Iy*1e4,Zy:Zy*1e3}))}
 };
+// 弱軸で使う断面（H・溝形）：I・Z を弱軸の値に入れ替える。溝形の Zy は表の小さい方
+function weakSec(s){return{...s,n:s.n+'（弱軸）',I:s.Iy,Z:s.Zy,Ix:s.I,Zx:s.Z,axis:'weak'}}
 // s: section, kind: pipe/box/h/c/custom; o: options
 // returns allowable stresses (N/mm2) for span-related lb
 function allow(s,kind,o,L){
@@ -255,7 +262,8 @@ function allow(s,kind,o,L){
  let ft=kind==='custom'?o.ft:m.ft, F=kind==='custom'?ft*1.5:m.F, fb=ft, ltb=null;
  // 直接入力：入れた値をそのまま使う（横座屈の低減なし）
  if(o.term==='custom'){fb=o.fbCustom;return{fb,fs:fb/Math.sqrt(3),ft,ltb:null,k:1}}
- if((kind==='h'||kind==='c')&&o.lbMode!=='none'){
+ // 弱軸まわりの曲げは横座屈しないので低減なし
+ if((kind==='h'||kind==='c')&&s.axis!=='weak'&&o.lbMode!=='none'){
   // 片持ち梁で拘束なし：先端が横に動けるので張出し長さの2倍を lb とする
   const lb=o.lbMode==='span'?(o.beam==='cant'?2*L:L):o.lb;
   const hw=s.H/6,At=s.B*s.t2+hw*s.t1,It=s.t2*s.B**3/12+hw*s.t1**3/12,i=Math.sqrt(It/At);
@@ -273,6 +281,8 @@ function allow(s,kind,o,L){
 function shearArea(s,kind){
  if(kind==='pipe')return s.A/2;
  if(kind==='box')return 2*s.t*(s.H-2*s.t);
+ // 弱軸：上下フランジ（長方形2枚）で受ける。最大せん断応力 1.5V/A なので 2Bt2/1.5
+ if((kind==='h'||kind==='c')&&s.axis==='weak')return 2*s.B*s.t2/1.5;
  if(kind==='h'||kind==='c')return s.t1*(s.H-2*s.t2);
  return s.Aw||0;
 }
@@ -330,7 +340,8 @@ function fillMat(keep){
 function sec(){
  const k=$('kind').value;
  if(k==='custom'){const Aw=num('cAw');return{n:'任意入力',Z:num('cZ')*1e3,I:num('cI')*1e4,w:num('cW')||0,Aw:Aw>0?Aw*100:0,A:0}}
- return SECTIONS[k].list[$('size').value];
+ const s=SECTIONS[k].list[$('size').value];
+ return (k==='h'||k==='c')&&rv('axis')==='weak'?weakSec(s):s;
 }
 function opts(){
  const k=$('kind').value,s=sec();
@@ -352,7 +363,9 @@ function ui(){
  $('LTail').textContent=udl?'載せられる等分布荷重は':'載せられる荷重は';
  $('QUnit').textContent=udl?'kg/m':'kg';$('QLab').textContent=udl?'の等分布荷重なら、':'を載せるとき、';
  $('fbBox').classList.toggle('hide',o.term!=='custom');
- $('ltbBox').classList.toggle('hide',!(k==='h'||k==='c')||o.term==='custom');
+ const hc=k==='h'||k==='c',weak=hc&&rv('axis')==='weak';
+ $('axisBox').classList.toggle('hide',!hc);$('weakNote').classList.toggle('hide',!weak);
+ $('ltbBox').classList.toggle('hide',!hc||weak||o.term==='custom');
  $('lbBox').classList.toggle('hide',$('lbMode').value!=='len');
  $('dmmBox').classList.toggle('hide',o.defl!=='mm');
 }
@@ -415,8 +428,11 @@ function show(R){
  secTable(s,k);
 }
 function secTable(s,k){
- const h=k==='h'||k==='c';
- $('secTbl').innerHTML=`<table><tr><th>部材</th>${h?'<th>H×B×t₁×t₂</th>':''}<th>A cm²</th><th>I cm⁴</th><th>Z cm³</th><th>kg/m</th></tr><tr><td>${s.n.split(' ')[0]}</td>${h?`<td>${s.H}×${s.B}×${s.t1}×${s.t2}</td>`:''}<td>${s.A?f2(s.A/100,2):'—'}</td><td>${f2(s.I/1e4,s.I<1e6?2:0)}</td><td>${f2(s.Z/1e3,s.Z<1e5?2:0)}</td><td>${f2(s.w,2)}</td></tr></table>`;
+ const h=k==='h'||k==='c',ax=h?(s.axis==='weak'?'y':'x'):'';
+ const ci=v=>f2(v/1e4,v<1e6?2:0),cz=v=>f2(v/1e3,v<1e5?2:0);
+ // H・溝形は強軸・弱軸の両方を並べる（計算に使っている方は太字）
+ const ix=h?(s.axis==='weak'?s.Ix:s.I):s.I,zx=h?(s.axis==='weak'?s.Zx:s.Z):s.Z,b=(t,on)=>on?`<b>${t}</b>`:t;
+ $('secTbl').innerHTML=`<table><tr><th>部材</th>${h?'<th>H×B×t₁×t₂</th>':''}<th>A cm²</th><th>I${h?'x':''} cm⁴</th><th>Z${h?'x':''} cm³</th>${h?'<th>Iy cm⁴</th><th>Zy cm³</th>':''}<th>kg/m</th></tr><tr><td>${s.n.split(' ')[0]}</td>${h?`<td>${s.H}×${s.B}×${s.t1}×${s.t2}</td>`:''}<td>${s.A?f2(s.A/100,2):'—'}</td><td>${b(ci(ix),ax==='x')}</td><td>${b(cz(zx),ax==='x')}</td>${h?`<td>${b(ci(s.Iy),ax==='y')}</td><td>${b(cz(s.Zy),ax==='y')}</td>`:''}<td>${f2(s.w,2)}</td></tr></table>`;
 }
 let last=null;const sv=$('sv');
 function draw(d){
